@@ -22,12 +22,17 @@ The patch is a byte-for-byte in-place rewrite of the official binary; file size 
 
 The capability functions were located in v1.2.4 by their call relationship to the licence checker: the checker is the common callee of the quota and capability wrappers. All 13 code sites are in the same membership cluster and match the corresponding v1.2.0 functions by call-site offset and function size. The image also sets `CLOUDDRIVE_MEDIA_SERVER=1` so the media-server subsystem is enabled at startup.
 
-**Scope:** this unlocks the local entitlement checks. The upstream account service still sees the original account tier and is not modified; any capability that is enforced server-side is outside this patch. The image does not touch databases, credentials or the web UI.
+### Display layer (cosmetic)
+
+`GetAccountStatus` is still answered by the upstream account service with the original `Basic / 基础会员` feature list — the binary patch does not alter the account record or that gRPC response. For the browser display, the image also injects a small script (`patch/cd_ui_patch.js`, adapted from the same public research repo) into the official `wwwroot/index.html`: it rewrites membership-page text such as `Basic / 基础会员` → `永久 Pro`, quota numbers → `不限`, and red disabled badges → green enabled styling. The stale precompressed `index.html.br`/`.gz` files are removed so the patched HTML is served. This layer is **display only**; actual capability enforcement is the 13 code patches above.
+
+**Scope:** this unlocks the local entitlement checks. The upstream account service still sees the original account tier and is not modified; any capability that is enforced server-side is outside this patch. The image does not touch databases or credentials.
 
 ## Repository layout
 
 - `Dockerfile` — multi-stage build: takes the pinned upstream image, copies the official binary into a Python build stage, runs `patch/cd2_unlock.py`, copies the patched binary back into the upstream image.
 - `patch/cd2_unlock.py` — verifies SHA-256 and every original byte, applies the 14 patches, verifies the patched SHA-256.
+- `patch/inject_ui.py`, `patch/cd_ui_patch.js` — inject the display-only membership-page script into `wwwroot/index.html`; the `#cdtoken` localStorage injector found in the reference script has been removed.
 - `patches/patch_table.json` — offsets, original bytes, patched bytes.
 - `.github/workflows/build.yml` — checkout → Buildx → GHCR login with `GITHUB_TOKEN` → build & push `latest` and `sha-<commit>` → pull image and verify the patched binary SHA-256.
 - `deploy/` — deployment helper for the 192.168.2.10 Docker Compose host.
@@ -59,4 +64,4 @@ The host runs a Docker Compose project in `/data/appdata/docker-compose.yml` (`c
 
 ## Credits
 
-The patch strategy and v1.2.0 byte table come from the public research repository [`a7890888a-del/clouddrive2-unlocked`](https://github.com/a7890888a-del/clouddrive2-unlocked). This repository ports the same 13 code patches and 1 `.rodata` patch to official v1.2.4 and builds a reproducible GitHub Actions pipeline around it. No third-party binary/image is used as a base: the build starts from the official upstream image and applies our own patch script.
+The patch strategy, v1.2.0 byte table and the basis of the display-only UI script come from the public research repository [`a7890888a-del/clouddrive2-unlocked`](https://github.com/a7890888a-del/clouddrive2-unlocked) (MIT). This repository ports the same 13 code patches and 1 `.rodata` patch to official v1.2.4, removes the reference script's `#cdtoken` localStorage hook, and builds a reproducible GitHub Actions pipeline around it. No third-party binary/image is used as a base: the build starts from the official upstream image and applies our own patch script.

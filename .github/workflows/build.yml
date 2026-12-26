@@ -52,8 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           docker pull "${IMAGE_NAME}:sha-${GITHUB_SHA}"
-          docker run --rm --entrypoint /bin/sh "${IMAGE_NAME}:sha-${GITHUB_SHA}" \
-            -c "echo '${PATCHED_SHA256}  /clouddrive/clouddrive' | sha256sum -c -"
+          docker run --rm --entrypoint /bin/sh "${IMAGE_NAME}:sha-${GITHUB_SHA}" -c "
+            echo '${PATCHED_SHA256}  /clouddrive/clouddrive' | sha256sum -c - &&
+            grep -q '/cd_ui_patch.js' /clouddrive/wwwroot/index.html &&
+            test -s /clouddrive/wwwroot/cd_ui_patch.js &&
+            test ! -e /clouddrive/wwwroot/index.html.br &&
+            test ! -e /clouddrive/wwwroot/index.html.gz
+          "
 
       - name: Summary
         run: |
