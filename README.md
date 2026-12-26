@@ -62,6 +62,20 @@ sha256sum /tmp/clouddrive.patched
 
 The host runs a Docker Compose project in `/data/appdata/docker-compose.yml` (`cd2` service). See [`deploy/README.md`](deploy/README.md) for the exact commands used. In short: backup the compose file, change only the `cd2` service `image:` to the GHCR image, then `docker compose up -d --no-deps cd2`. Keep `cd3` on the official image.
 
+## Deployed state
+
+On 2026-12-26 the image built by GitHub Actions run [`51879294569`](https://github.com/invoker-kael/clouddrive2-unlimited/actions/runs/51879294569) (commit `832a765`) was deployed to the `cd2` service on `192.168.2.10`:
+
+- GHCR manifest digest: `sha256:e0e17a3caad5c624fb0ebb1bc49d2df256f23ddc12d934c4697336637f50a4e4`
+- Image config ID: `sha256:86902c50fd03aebe10042bd3dbd1bc9e505592f68c2e32d9a7f8aa6afc8a62c5`
+- Container state: `running`, health `healthy`, HTTP `200` on `127.0.0.1:19798`, runtime `CloudDrive2 1.2.4 Build 26-12-16 11:51:16`
+- Binary inside the running container: SHA-256 `6726da9c…40507a`
+- `index.html` is served uncompressed with `/cd_ui_patch.js` injected (HTTP 200, 8094 bytes; JS syntax checked)
+- `cd3` remains on official `cloudnas/clouddrive2`, untouched
+- Compose backup: `/data/appdata/docker-compose.yml.bak-cd2-unlimited-20261226-094242`
+
+`GetAccountStatus` still reports the original server-side account tier/flags; the visual "永久 Pro" state is applied in the browser by the display-only script, while the local quota/licence/capability decisions are the binary patches.
+
 ## Credits
 
 The patch strategy, v1.2.0 byte table and the basis of the display-only UI script come from the public research repository [`a7890888a-del/clouddrive2-unlocked`](https://github.com/a7890888a-del/clouddrive2-unlocked) (MIT). This repository ports the same 13 code patches and 1 `.rodata` patch to official v1.2.4, removes the reference script's `#cdtoken` localStorage hook, and builds a reproducible GitHub Actions pipeline around it. No third-party binary/image is used as a base: the build starts from the official upstream image and applies our own patch script.
