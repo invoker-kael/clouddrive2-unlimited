@@ -6,9 +6,10 @@ FROM ${UPSTREAM} AS upstream
 
 FROM python:3.13-alpine AS patcher
 WORKDIR /work
-COPY patch/cd2_unlock.py /work/cd2_unlock.py
+COPY patch /work/patch
+COPY patches /work/patches
 COPY --from=upstream /clouddrive/clouddrive /work/clouddrive
-RUN python3 /work/cd2_unlock.py /work/clouddrive
+RUN python3 /work/patch/cd2_unlock.py /work/clouddrive
 
 FROM ${UPSTREAM}
 ENV CLOUDDRIVE_MEDIA_SERVER=1
